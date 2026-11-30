@@ -1,0 +1,6 @@
+outs:
+- md5: af7946187982b3b2e55ebcb8564262bd.dir
+  size: 78147550
+  nfiles: 16
+  hash: md5
+  path: fruit

@@ -1,0 +1,6 @@
+outs:
+- md5: b3dc31e7e307ed231c04b7e4c1b5dd21.dir
+  size: 80759309
+  nfiles: 9
+  hash: md5
+  path: pests

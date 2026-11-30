@@ -1,0 +1,6 @@
+outs:
+- md5: b0e6c51325e8bfc45e21549e163dede5.dir
+  size: 13339876
+  nfiles: 26
+  hash: md5
+  path: weeds

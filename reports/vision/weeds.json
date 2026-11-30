@@ -1,0 +1,78 @@
+{
+  "task": "weeds",
+  "validation_metric": "mean_iou",
+  "winner": "unet32-2afa5211",
+  "split_sha256": "5920c56152cd54ba09260bdddacedc1c5bfc0b3e58df80a7d505cf697a3c00e6",
+  "runs": [
+    {
+      "bundle": "unet16-fbb9c0f4",
+      "architecture": "unet16",
+      "val_mean_iou": 0.6692432797343919,
+      "val_weed_iou": 0.5298449836875736,
+      "val_pixel_accuracy": 0.9519023805435636,
+      "test_mean_iou": 0.6790234960478458,
+      "test_weed_iou": 0.5420507367995572,
+      "test_pixel_accuracy": 0.9529241684654631,
+      "cpu_p95_ms": 24.040620699980764,
+      "version": "fbb9c0f49ced-89ece60e4370",
+      "source_run_id": "fbb9c0f49ced47fe95364e892ea28536",
+      "mlflow_run_id": "95394a5df8c94f31bbeba8ed127a635a",
+      "checkpoint_sha256": "89ece60e4370cd50fc33ad54ed7a61791a7a861b19a6d7db3bd35dee00c2d4e3",
+      "params": {
+        "architecture": "unet16",
+        "seed": 42,
+        "epochs": 24,
+        "image_size": 224,
+        "batch": 16,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "scratch": false,
+        "preprocessing": "rgb16-scale-dice",
+        "git_sha": "39be5b4371f187e5fa23b36c1b8b14ba7637f6c6",
+        "split_sha256": "5920c56152cd54ba09260bdddacedc1c5bfc0b3e58df80a7d505cf697a3c00e6",
+        "sample_limit": 0,
+        "train_count": 104,
+        "val_count": 26,
+        "test_count": 26
+      }
+    },
+    {
+      "bundle": "unet32-2afa5211",
+      "architecture": "unet32",
+      "val_mean_iou": 0.7159758930839416,
+      "val_weed_iou": 0.6083782569631626,
+      "val_pixel_accuracy": 0.9676254967131083,
+      "test_mean_iou": 0.6950664415728781,
+      "test_weed_iou": 0.57730487951085,
+      "test_pixel_accuracy": 0.9673372804650706,
+      "cpu_p95_ms": 62.51225249995968,
+      "version": "2afa52118ab0-631097c1ddef",
+      "source_run_id": "2afa52118ab04829b4100a062b4ef0e1",
+      "mlflow_run_id": "e36fd65b53ce4369bd3a9816d757badc",
+      "checkpoint_sha256": "631097c1ddef374b1be8686b8657a1c7f274304b7ca34fbdb9427664e58d9dab",
+      "params": {
+        "architecture": "unet32",
+        "seed": 42,
+        "epochs": 24,
+        "image_size": 224,
+        "batch": 16,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "scratch": false,
+        "preprocessing": "rgb16-scale-dice",
+        "git_sha": "39be5b4371f187e5fa23b36c1b8b14ba7637f6c6",
+        "split_sha256": "5920c56152cd54ba09260bdddacedc1c5bfc0b3e58df80a7d505cf697a3c00e6",
+        "sample_limit": 0,
+        "train_count": 104,
+        "val_count": 26,
+        "test_count": 26
+      }
+    }
+  ],
+  "dataset": {
+    "source": "https://doidata.gfz.de/weedsgalore_e_celikkan_2024/weedsgalore-dataset.zip",
+    "archive_sha256": "5d8395c274d990cd8fbfa728445f65c398be2b5d777bd5145eb9ae5ca4d9b68c",
+    "split_revision": "0ddf3a77bce282daf9d795de6f6c3d98e7fc9dcc"
+  },
+  "execution_source": "https://www.kaggle.com/code/khalilayeb/plantguard-weeds-training (Kaggle version 2)"
+}

@@ -1,0 +1,80 @@
+{
+  "disease": {
+    "version": "fae1cbf4f89883dcfb8c",
+    "architecture": "mobilenet_v3_small",
+    "checkpoint_sha256": "68586ad3b08a8e68c5b1b2e8386f3a7c9ef9e6b686195079bddf28f045f6a33c",
+    "split_sha256": "250db17be4783b48a5596b35f43743b4c6d31e4dd49cdc6b841888f473a792f9",
+    "mlflow_run_id": "ba1a934b891b4fbabd9abc68e25279a1",
+    "metrics": {
+      "val_macro_f1": 1.0,
+      "test_macro_f1": 0.9686811842427208,
+      "test_accuracy": 0.96875,
+      "latency_p95_ms_cpu": 7.837199998903088
+    },
+    "selection": "MobileNetV3 Small and EfficientNet-B0 tied on validation macro F1 (1.0). MobileNetV3 Small had the lower CPU p95 latency.",
+    "scope": "Healthy, apple scab, and black rot in apple leaves."
+  },
+  "pests": {
+    "version": "e045952de49a-717322c8862a",
+    "architecture": "yolo11s",
+    "checkpoint_sha256": "717322c8862a0f88194350c72325faeec957d416b26379c2b373e838966c9a67",
+    "split_sha256": "f64672ee445a2eee403321f63a9535312f22d70d3d241e687251f6916569160c",
+    "source_run_id": "e045952de49a4d058e5f9d78e64d25db",
+    "mlflow_run_id": "f088c2732018406ea5cff3ff78310189",
+    "metrics": {
+      "val_map50_95": 0.3916903417402255,
+      "val_map50": 0.5966806545325634,
+      "val_precision": 0.5440160142739692,
+      "val_recall": 0.5690362975444928,
+      "test_map50_95": 0.38656864705747906,
+      "test_map50": 0.5861121676072334,
+      "test_precision": 0.5116436430993342,
+      "test_recall": 0.594764396560563,
+      "cpu_p95_ms": 182.6433375000306
+    },
+    "selection": "YOLO11s had the highest validation box mAP50-95. The validation and test manifests match the baseline exactly. The training partition expanded from 1000 to 12901 images.",
+    "source": "https://www.kaggle.com/code/khalilayeb/plantguard-pests-expanded-yolo11",
+    "baseline_split_sha256": "387e226e0c5cd7a8576f6b2fee930b3e2bcc38824b472811a157821e0d55903e",
+    "split_counts": {
+      "train": 12901,
+      "val": 1000,
+      "test": 1000
+    }
+  },
+  "weeds": {
+    "version": "84e6847b15d4-6352e75995a0",
+    "architecture": "unet32",
+    "checkpoint_sha256": "6352e75995a0e124684db9e40c70224a0176424239a5b92787859a9e6b03ea7f",
+    "split_sha256": "5920c56152cd54ba09260bdddacedc1c5bfc0b3e58df80a7d505cf697a3c00e6",
+    "source_run_id": "84e6847b15d44b79bef8adef63fd9e81",
+    "mlflow_run_id": "8585be0b85f54fdcab6820ddd64d69ce",
+    "metrics": {
+      "val_mean_iou": 0.7511857740945663,
+      "val_weed_iou": 0.648203839015107,
+      "val_pixel_accuracy": 0.9697257959674255,
+      "test_mean_iou": 0.7494519522678819,
+      "test_weed_iou": 0.6499376419758586,
+      "test_pixel_accuracy": 0.9708656299058085,
+      "cpu_p95_ms": 101.06386000552448
+    },
+    "selection": "U-Net32 with paired rotations and cosine learning-rate decay had the highest validation mean IoU on the same WeedsGalore split.",
+    "source": "https://github.com/ayebkalil/PlantGuard/blob/1534843/reports/weeds-experiment.json"
+  },
+  "fruit": {
+    "version": "519cbc5ef980-fb3fec23a7a4",
+    "architecture": "efficientnet_b0",
+    "checkpoint_sha256": "fb3fec23a7a46661ac36679e00d0a1b4ab57a370b9e2681b7fc70f524e0097c1",
+    "split_sha256": "385f4262fd111282ba94bec9b753347ef6a7c6aa53f817f745d2a7ea0369150e",
+    "source_run_id": "519cbc5ef980437cba8434f4465cc586",
+    "mlflow_run_id": "7ae58e2bba84436ba700e312dd6eca81",
+    "metrics": {
+      "val_macro_f1": 0.9976850735471426,
+      "val_accuracy": 0.9976851851851852,
+      "test_macro_f1": 0.9965274009766686,
+      "test_accuracy": 0.9965277777777778,
+      "cpu_p95_ms": 14.039250001951586
+    },
+    "selection": "The newer EfficientNet-B0 had the highest validation macro F1 on the same fruit split.",
+    "source": "https://github.com/ayebkalil/PlantGuard/blob/6c345c6/reports/fruit-experiment.json"
+  }
+}
