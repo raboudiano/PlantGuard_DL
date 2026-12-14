@@ -1,5 +1,6 @@
 """DVC entry points. The same parameters are used for training and evaluation."""
 import argparse
+import json
 import os
 from pathlib import Path
 
@@ -32,13 +33,12 @@ def main() -> None:
             learning_rate=training["learning_rate"], seed=training["seed"],
             model_names=training["models"], pretrained=training["pretrained"],
             num_workers=training["num_workers"], experiment_name=training["experiment_name"],
-            min_macro_f1=config["registry"]["min_validation_macro_f1"],
-            max_latency_ms=config["registry"]["max_cpu_p95_ms"],
         )
     else:
         from ml.evaluation.evaluate import evaluate_model
 
-        print(evaluate_model(dataset_root=data["root"]))
+        candidate = json.loads(Path("models/candidate.json").read_text(encoding="utf-8"))
+        print(evaluate_model(dataset_root=data["root"], model_version=candidate["version"]))
 
 
 if __name__ == "__main__":

@@ -55,6 +55,36 @@ def register_checkpoint(path: Path, metadata: dict, root: Path) -> dict:
     return receipt
 
 
+def register_mlflow_checkpoint(run_id: str, artifact_path: str,
+                               model_name: str = "PlantGuardDiseaseClassifier") -> dict:
+    import mlflow
+
+    _configure_mlflow_tracking(mlflow)
+    model = mlflow.register_model(
+        f"runs:/{run_id}/{artifact_path}",
+        model_name,
+        await_registration_for=30,
+    )
+    return {"mlflow_model_name": model_name, "mlflow_model_version": str(model.version)}
+
+
+def set_mlflow_alias(model_name: str, alias: str, version: str) -> None:
+    import mlflow
+    from mlflow import MlflowClient
+
+    _configure_mlflow_tracking(mlflow)
+    MlflowClient().set_registered_model_alias(model_name, alias, version)
+
+
+def _configure_mlflow_tracking(mlflow) -> None:
+    import os
+
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI") or "sqlite:///mlruns/mlflow.db"
+    if tracking_uri.startswith("sqlite:///"):
+        Path(tracking_uri.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    mlflow.set_tracking_uri(tracking_uri)
+
+
 def promote_checkpoint(root: Path, version: str, min_f1: float, max_latency: float,
                        rollback: bool = False) -> dict:
     if not re.fullmatch(r"[0-9a-f]{20}", version):
@@ -78,6 +108,8 @@ def promote_checkpoint(root: Path, version: str, min_f1: float, max_latency: flo
     _copy_checkpoint(checkpoint, root / "plantguard_model.pt")
     serving = {**candidate, "registry_stage": "production"}
     save_json(pointer, serving)
+    if candidate.get("mlflow_model_name") and candidate.get("mlflow_model_version"):
+        set_mlflow_alias(candidate["mlflow_model_name"], "production", candidate["mlflow_model_version"])
     return serving
 
 

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import mlflow
@@ -28,8 +29,19 @@ def test_training_logs_comparable_runs_to_mlflow(tmp_path, monkeypatch):
     )
 
     assert report["best_model"] == "simple_cnn"
-    assert (tmp_path / "models" / "plantguard_model.pt").exists()  # winner promoted
+    assert report["best_model_version"] == json.loads(
+        (tmp_path / "models" / "candidate.json").read_text()
+    )["version"]
+    assert not (tmp_path / "models" / "plantguard_model.pt").exists()
     assert (tmp_path / "models" / "plantguard_model_simple_cnn.pt").exists()
+    assert (tmp_path / "models" / "registry" / report["best_model_version"] / "model.pt").exists()
+    candidate_metadata = json.loads(
+        (tmp_path / "models" / "registry" / report["best_model_version"] / "metadata.json").read_text()
+    )
+    registered = mlflow.MlflowClient().get_model_version_by_alias(
+        candidate_metadata["mlflow_model_name"], "candidate"
+    )
+    assert str(registered.version) == candidate_metadata["mlflow_model_version"]
 
     runs = mlflow.search_runs(experiment_names=["pytest-benchmark"])
     assert len(runs) == 1
@@ -38,3 +50,38 @@ def test_training_logs_comparable_runs_to_mlflow(tmp_path, monkeypatch):
     assert run["params.model_name"] == "simple_cnn"
     for metric in ("best_val_macro_f1", "test_accuracy", "test_macro_f1", "latency_ms_cpu", "model_size_mb"):
         assert run[f"metrics.{metric}"] == run[f"metrics.{metric}"]  # present and not NaN
+
+
+def test_experiment_selection_writes_candidate_without_promoting(tmp_path, monkeypatch):
+    import json
+    import ml.training.train as training
+
+    version = "a" * 20
+    candidate_dir = tmp_path / "models" / "registry" / version
+    candidate_dir.mkdir(parents=True)
+    (candidate_dir / "metadata.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+
+    def fake_train_model(**kwargs):
+        return {
+            "architecture": "simple_cnn",
+            "val_accuracy": 0.8,
+            "val_macro_f1": 0.7,
+            "test_accuracy": 0.75,
+            "test_macro_f1": 0.6,
+            "latency_ms_cpu": 10.0,
+            "latency_p95_ms_cpu": 12.0,
+            "model_size_mb": 1.0,
+            "model_path": "models/model.pt",
+            "version": version,
+        }
+
+    monkeypatch.setattr(training, "train_model", fake_train_model)
+    report = run_model_experiments(
+        output_dir=tmp_path / "models",
+        model_names=["simple_cnn"],
+        prepared=True,
+    )
+
+    assert report["best_model_version"] == version
+    assert json.loads((tmp_path / "models" / "candidate.json").read_text())["version"] == version
+    assert not (tmp_path / "models" / "model_metadata.json").exists()

@@ -27,6 +27,7 @@ archive*.zip
 mlflow.db
 mlruns/
 mlartifacts/
+/deployment/plantguard-model-bundle.zip
 
 # Python
 __pycache__/

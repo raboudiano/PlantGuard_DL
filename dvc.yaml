@@ -32,11 +32,12 @@ stages:
   evaluate:
     cmd: python -m ml.pipeline evaluate
     deps:
-      - models/model_metadata.json
+      - models/candidate.json
       - models/registry
       - data/processed
       - ${dataset.root}
       - ml/model.py
+      - ml/registry.py
       - ml/evaluation/evaluate.py
       - ml/training/train.py
       - ml/pipeline.py

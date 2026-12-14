@@ -1,13 +1,14 @@
 {
-  "model_name": "mobilenet_v3_small",
+  "model_name": "simple_cnn",
   "split": "test",
-  "accuracy": 0.96875,
-  "precision": 0.9714285714285714,
-  "recall": 0.96875,
-  "f1": 0.9686811842427208,
-  "macro_f1": 0.9686811842427208,
-  "weighted_f1": 0.9686811842427208,
+  "accuracy": 0.8645833333333334,
+  "precision": 0.886152162014231,
+  "recall": 0.8645833333333334,
+  "f1": 0.8648389545714826,
+  "macro_f1": 0.8648389545714826,
+  "weighted_f1": 0.8648389545714826,
   "samples": 96,
-  "checkpoint_sha256": "68586ad3b08a8e68c5b1b2e8386f3a7c9ef9e6b686195079bddf28f045f6a33c",
-  "split_sha256": "250db17be4783b48a5596b35f43743b4c6d31e4dd49cdc6b841888f473a792f9"
+  "checkpoint_sha256": "f311ad81cde5b6b0156c25d6b13a8133f89fe29efbc9499c6f57f5fe5213b58a",
+  "split_sha256": "250db17be4783b48a5596b35f43743b4c6d31e4dd49cdc6b841888f473a792f9",
+  "model_version": "7c29ab5f0d3b17e48c44"
 }

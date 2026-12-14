@@ -12,18 +12,22 @@ stages:
       hash: md5
       md5: 46bb2036397903bb157cb8c446a4a07d
       size: 1849
+      isexec: true
     - path: ml/pipeline.py
       hash: md5
-      md5: 256ceaf89b580dfc357ee844c15085a5
-      size: 1683
+      md5: 788acd87519342369e3c8fac32f5e9b9
+      size: 1684
+      isexec: true
     - path: ml/preprocessing/preprocess.py
       hash: md5
       md5: dc833232ce5f968e3aba8df2d20ce313
       size: 6403
+      isexec: true
     - path: uv.lock
       hash: md5
-      md5: 19bf32e33f0aae7031a4a1806f5b0c8b
-      size: 203995
+      md5: 96fbc1fd5daee5a577c345a78f01e910
+      size: 211035
+      isexec: true
     params:
       params.yaml:
         dataset:
@@ -55,26 +59,32 @@ stages:
       hash: md5
       md5: 6d19b0527062a8b486ec1ac9c5273854
       size: 4438
+      isexec: true
     - path: ml/pipeline.py
       hash: md5
-      md5: 256ceaf89b580dfc357ee844c15085a5
-      size: 1683
+      md5: 788acd87519342369e3c8fac32f5e9b9
+      size: 1684
+      isexec: true
     - path: ml/preprocessing/preprocess.py
       hash: md5
       md5: dc833232ce5f968e3aba8df2d20ce313
       size: 6403
+      isexec: true
     - path: ml/registry.py
       hash: md5
-      md5: eb9bb3f9a175e5e082215d9713e47289
-      size: 3936
+      md5: 5f84fcac7027294d10ab78f2635b23ad
+      size: 5144
+      isexec: true
     - path: ml/training/train.py
       hash: md5
-      md5: 9507caf91fa3f3f40e27a11104364561
-      size: 22842
+      md5: 7928dba1825b9e188a62466a1141f901
+      size: 23879
+      isexec: true
     - path: uv.lock
       hash: md5
-      md5: 19bf32e33f0aae7031a4a1806f5b0c8b
-      size: 203995
+      md5: 96fbc1fd5daee5a577c345a78f01e910
+      size: 211035
+      isexec: true
     params:
       params.yaml:
         dataset:
@@ -100,9 +110,9 @@ stages:
     outs:
     - path: models
       hash: md5
-      md5: b3f1e1be7f0e3ba3acb78c91af5ecc80.dir
-      size: 26556984
-      nfiles: 11
+      md5: e00bdb4c096943462b298af2398a622b.dir
+      size: 46878815
+      nfiles: 20
   evaluate:
     cmd: python -m ml.pipeline evaluate
     deps:
@@ -118,33 +128,43 @@ stages:
       nfiles: 397
     - path: ml/evaluation/evaluate.py
       hash: md5
-      md5: b87d85cb0b2a981f63d624584d494b08
-      size: 3243
+      md5: da12b2f784fd3b7e1024dda1bb2b88ea
+      size: 4060
+      isexec: true
     - path: ml/model.py
       hash: md5
       md5: 6d19b0527062a8b486ec1ac9c5273854
       size: 4438
+      isexec: true
     - path: ml/pipeline.py
       hash: md5
-      md5: 256ceaf89b580dfc357ee844c15085a5
-      size: 1683
+      md5: 788acd87519342369e3c8fac32f5e9b9
+      size: 1684
+      isexec: true
+    - path: ml/registry.py
+      hash: md5
+      md5: 5f84fcac7027294d10ab78f2635b23ad
+      size: 5144
+      isexec: true
     - path: ml/training/train.py
       hash: md5
-      md5: 9507caf91fa3f3f40e27a11104364561
-      size: 22842
-    - path: models/model_metadata.json
+      md5: 7928dba1825b9e188a62466a1141f901
+      size: 23879
+      isexec: true
+    - path: models/candidate.json
       hash: md5
-      md5: d37dab591d131baaaddce1bac8946baa
-      size: 1151
+      md5: 2ec67a28964edaa42dbc5cf0f49e3e43
+      size: 69
     - path: models/registry
       hash: md5
-      md5: 5605d9877e45bf48b81511c9e620ab68.dir
-      size: 10165053
-      nfiles: 4
+      md5: b873f7625d54cb84006be97ff552f8ec.dir
+      size: 30489545
+      nfiles: 12
     - path: uv.lock
       hash: md5
-      md5: 19bf32e33f0aae7031a4a1806f5b0c8b
-      size: 203995
+      md5: 96fbc1fd5daee5a577c345a78f01e910
+      size: 211035
+      isexec: true
     params:
       params.yaml:
         dataset:
@@ -156,9 +176,9 @@ stages:
     outs:
     - path: reports/evaluation.json
       hash: md5
-      md5: 5a05d9c304b60f1a872084bd8709b334
-      size: 1015
+      md5: 39133b141c10603c70485042594a8341
+      size: 1078
     - path: reports/metrics.json
       hash: md5
-      md5: 749f162fc65deb8ea00575834d64083d
-      size: 431
+      md5: 8874b00c6205254bd691e08474d980f8
+      size: 487

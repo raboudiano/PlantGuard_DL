@@ -3,6 +3,7 @@ services:
     image: ${PLANTGUARD_BACKEND_IMAGE:-plantguard-backend:local}
     build: .
     environment:
+      PORT: 8000
       MODEL_PATH: /app/models/plantguard_model.pt
       MODEL_META_PATH: /app/models/model_metadata.json
       VISION_MODEL_ROOT: /app/vision-models
@@ -33,23 +34,50 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
-      - "127.0.0.1:${PLANTGUARD_PORT:-3000}:8080"
+      - "127.0.0.1:${PLANTGUARD_PORT:-3000}:10000"
     depends_on:
       backend:
         condition: service_healthy
 
   mlflow:
-    profiles: [tracking]
-    image: ghcr.io/mlflow/mlflow:v3.16.1
+    profiles: [tracking, training]
+    image: ghcr.io/mlflow/mlflow:v3.18.0
     command: >-
       mlflow server --host 0.0.0.0 --port 5000
-      --allowed-hosts localhost:5000,127.0.0.1:5000,localhost,127.0.0.1
+      --allowed-hosts localhost:5000,127.0.0.1:5000,localhost,127.0.0.1,mlflow:5000,mlflow
       --backend-store-uri sqlite:////mlruns/mlflow.db
       --artifacts-destination /mlruns/artifacts --serve-artifacts
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
       - ./mlruns:/mlruns
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  trainer:
+    profiles: [training]
+    image: plantguard-training:local
+    build:
+      context: .
+      dockerfile: Dockerfile.training
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - type: bind
+        source: ${PLANTGUARD_DATA_DIR:-./data}
+        target: /app/data
+      - type: bind
+        source: ${PLANTGUARD_MODELS_DIR:-./models}
+        target: /app/models
+      - type: bind
+        source: ./reports
+        target: /app/reports
+    depends_on:
+      mlflow:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v3.5.0
@@ -63,5 +91,18 @@ services:
       backend:
         condition: service_healthy
 
+  grafana:
+    image: grafana/grafana:12.3.1
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+
 volumes:
   prometheus_data:
+  grafana_data:

@@ -43,19 +43,95 @@ def test_splits_are_portable_deterministic_and_deduplicated(tmp_path):
     assert report["duplicates"] == report["invalid_images"] == 2
 
 
-def test_registry_rejects_failed_gate_and_tampered_checkpoint(tmp_path):
+def test_registry_rejects_failed_gate_and_tampered_checkpoint(tmp_path, monkeypatch):
+    aliases = []
+    monkeypatch.setattr("ml.registry.set_mlflow_alias", lambda *args: aliases.append(args))
     checkpoint = tmp_path / "example.pt"
     checkpoint.write_bytes(b"example")
-    metadata = {"val_macro_f1": .7, "latency_p95_ms_cpu": 5., "split_sha256": "split-A"}
+    metadata = {
+        "val_macro_f1": .7,
+        "latency_p95_ms_cpu": 5.,
+        "split_sha256": "split-A",
+        "mlflow_model_name": "PlantGuardDiseaseClassifier",
+        "mlflow_model_version": "1",
+    }
     version = register_checkpoint(checkpoint, metadata, tmp_path)
     with pytest.raises(ValueError, match="latency gate"):
         promote_checkpoint(tmp_path, version["version"], .8, 500)
+    assert aliases == []
     serving = promote_checkpoint(tmp_path, version["version"], .5, 500)
     assert serving["registry_stage"] == "production"
     assert json.loads((tmp_path / "model_metadata.json").read_text())["version"] == version["version"]
+    assert aliases == [("PlantGuardDiseaseClassifier", "production", "1")]
     (tmp_path / version["checkpoint"]).write_bytes(b"tampered")
     with pytest.raises(ValueError, match="checksum"):
         promote_checkpoint(tmp_path, version["version"], .5, 500)
+
+
+def test_mlflow_registry_registers_candidate_and_production_aliases(tmp_path, monkeypatch):
+    import mlflow
+    import torch
+    from mlflow.models.signature import ModelSignature
+    from mlflow.types import Schema, TensorSpec
+
+    from ml.registry import register_mlflow_checkpoint, set_mlflow_alias
+
+    tracking_uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment("registry-alias-test")
+    with mlflow.start_run() as run:
+        mlflow.pytorch.log_model(
+            torch.nn.Linear(2, 1),
+            name="plantguard_model",
+            input_example=torch.zeros(1, 2),
+            signature=ModelSignature(
+                inputs=Schema([TensorSpec(np.dtype(np.float32), (-1, 2))]),
+                outputs=Schema([TensorSpec(np.dtype(np.float32), (-1, 1))]),
+            ),
+        )
+        registered = register_mlflow_checkpoint(run.info.run_id, "plantguard_model")
+
+    set_mlflow_alias(registered["mlflow_model_name"], "candidate", registered["mlflow_model_version"])
+    set_mlflow_alias(registered["mlflow_model_name"], "production", registered["mlflow_model_version"])
+    client = mlflow.MlflowClient()
+    assert str(client.get_model_version_by_alias(registered["mlflow_model_name"], "candidate").version) == registered["mlflow_model_version"]
+    assert str(client.get_model_version_by_alias(registered["mlflow_model_name"], "production").version) == registered["mlflow_model_version"]
+
+
+def test_candidate_evaluation_rejects_malformed_version_before_loading_data():
+    from ml.evaluation.evaluate import evaluate_model
+
+    with pytest.raises(ValueError, match="Invalid registered model version"):
+        evaluate_model(model_version="../outside")
+
+
+def test_promotion_requires_approval_and_matching_test_evaluation(tmp_path, monkeypatch):
+    from ml import promotion
+
+    version = "a" * 20
+    registry = tmp_path / "models" / "registry" / version
+    registry.mkdir(parents=True)
+    (registry / "metadata.json").write_text(json.dumps({
+        "version": version,
+        "checkpoint_sha256": "checkpoint-hash",
+        "split_sha256": "split-hash",
+    }), encoding="utf-8")
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "metrics.json").write_text(json.dumps({
+        "model_version": version,
+        "checkpoint_sha256": "checkpoint-hash",
+        "split_sha256": "split-hash",
+        "split": "validation",
+    }), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(promotion, "configure", lambda: {"registry": {}})
+
+    with pytest.raises(ValueError, match="explicit manual approval"):
+        promotion.promote_candidate(version, approved=False)
+    with pytest.raises(ValueError, match="matching held-out test evaluation"):
+        promotion.promote_candidate(version, approved=True)
 
 
 def test_monitor_reports_drift_then_resets_for_new_model():

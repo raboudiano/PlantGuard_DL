@@ -12,5 +12,5 @@ COPY backend/app ./backend/app
 COPY ml ./ml
 USER 10001:10001
 EXPOSE 8000
-HEALTHCHECK --interval=20s --timeout=5s CMD ["python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--limit-concurrency", "32"]
+HEALTHCHECK --interval=20s --timeout=5s CMD ["python","-c","import os,urllib.request; urllib.request.urlopen('http://localhost:%s/health' % os.getenv('PORT','8000'), timeout=3)"]
+CMD ["python", "-m", "backend.app.server"]

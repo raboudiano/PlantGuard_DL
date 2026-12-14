@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 
 import torch
 from torch.utils.data import DataLoader
@@ -14,10 +15,12 @@ from ml.training.train import PlantDataset, _load_splits, _split_fingerprint, ev
 
 
 def evaluate_model(model_path: str | Path = "models/plantguard_model.pt", split: str = "test",
-                   dataset_root: str | Path | None = None) -> dict:
+                   dataset_root: str | Path | None = None, model_version: str | None = None) -> dict:
     """Evaluate a saved checkpoint (any supported architecture) on the validation or test split."""
     if split not in ("validation", "test"):
         raise ValueError("split must be 'validation' or 'test'")
+    if model_version is not None and not re.fullmatch(r"[0-9a-f]{20}", model_version):
+        raise ValueError("Invalid registered model version")
 
     root = Path(dataset_root) if dataset_root else DEFAULT_DATASET_ROOT
     splits = _load_splits(root)
@@ -25,12 +28,22 @@ def evaluate_model(model_path: str | Path = "models/plantguard_model.pt", split:
     class_to_idx = {label: index for index, label in enumerate(class_names)}
 
     path = Path(model_path)
-    metadata_path = path.with_name("model_metadata.json")
-    metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.is_file() else {}
-    if metadata.get("checkpoint") and path.name == "plantguard_model.pt":
-        path = path.parent / metadata["checkpoint"]
-        if sha256(path) != metadata["checkpoint_sha256"] or metadata["split_sha256"] != _split_fingerprint(splits):
-            raise ValueError("The serving checkpoint or the evaluation split has changed")
+    metadata = {}
+    if model_version is not None:
+        path = path.parent / "registry" / model_version / "model.pt"
+        metadata_path = path.with_name("metadata.json")
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        if (metadata.get("version") != model_version
+                or sha256(path) != metadata.get("checkpoint_sha256")
+                or metadata.get("split_sha256") != _split_fingerprint(splits)):
+            raise ValueError("The candidate checkpoint or evaluation split has changed")
+    else:
+        metadata_path = path.with_name("model_metadata.json")
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.is_file() else {}
+        if metadata.get("checkpoint") and path.name == "plantguard_model.pt":
+            path = path.parent / metadata["checkpoint"]
+            if sha256(path) != metadata["checkpoint_sha256"] or metadata["split_sha256"] != _split_fingerprint(splits):
+                raise ValueError("The serving checkpoint or the evaluation split has changed")
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     if checkpoint["class_names"] != class_names:
         raise RuntimeError("Checkpoint classes do not match the dataset classes.")
@@ -53,6 +66,7 @@ def evaluate_model(model_path: str | Path = "models/plantguard_model.pt", split:
         "samples": len(result["y_true"]),
         "checkpoint_sha256": sha256(path),
         "split_sha256": _split_fingerprint(splits),
+        "model_version": metadata.get("version"),
     }
     out_dir = Path("reports")
     out_dir.mkdir(parents=True, exist_ok=True)

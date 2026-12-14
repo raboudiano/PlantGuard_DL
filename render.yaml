@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: plantguard-api-raboudiano
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_BUNDLE_URL
+        sync: false
+      - key: MODEL_PATH
+        value: /tmp/plantguard-models/plantguard_model.pt
+      - key: MODEL_META_PATH
+        value: /tmp/plantguard-models/model_metadata.json
+      - key: CORS_ORIGINS
+        value: https://plantguard-web-raboudiano.onrender.com
+
+  - type: web
+    name: plantguard-web-raboudiano
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /
+    envVars:
+      - key: VITE_API_URL
+        value: https://plantguard-api-raboudiano.onrender.com

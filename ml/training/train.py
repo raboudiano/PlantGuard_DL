@@ -21,7 +21,12 @@ from ml.data.dataset_registry import DEFAULT_DATASET_ROOT
 from ml.preprocessing.preprocess import build_split_metadata
 
 from ml.model import DEFAULT_BENCHMARK_MODELS, IMG, MEAN, STD, SUPPORTED_MODELS, build_model, build_transforms
-from ml.registry import register_checkpoint, promote_checkpoint
+from ml.registry import (
+    register_checkpoint,
+    register_mlflow_checkpoint,
+    save_json,
+    set_mlflow_alias,
+)
 
 SPLITS_DIR = Path("data/processed")
 EXPERIMENT_NAME = "plantguard-model-benchmark"
@@ -171,7 +176,7 @@ def train_model(dataset_root=None, epochs=10, batch_size=32, learning_rate=3e-4,
     pretrained = pretrained and model_name != "simple_cnn"
 
     # Each model gets its own files, so training one never overwrites another model's checkpoint.
-    # Only run_model_experiments() promotes the winner to plantguard_model.pt.
+    # Training creates immutable candidates; production promotion is an explicit action.
     checkpoint_name = checkpoint_name or f"plantguard_model_{model_name}.pt"
     model_path = out_dir / checkpoint_name
     metadata_path = out_dir / f"model_metadata_{model_name}.json"
@@ -370,6 +375,22 @@ def train_model(dataset_root=None, epochs=10, batch_size=32, learning_rate=3e-4,
                     "test_classification_report.json")
                 _log_confusion_matrix(test["y_true"], test["y_pred"], len(class_names))
             mlflow.log_artifact(str(model_path), artifact_path="models")
+            from mlflow.models.signature import ModelSignature
+            from mlflow.types import Schema, TensorSpec
+
+            mlflow.pytorch.log_model(
+                model,
+                name="plantguard_model",
+                input_example=torch.zeros(1, 3, image_size, image_size, device=device),
+                signature=ModelSignature(
+                    inputs=Schema([TensorSpec(np.dtype(np.float32), (-1, 3, image_size, image_size))]),
+                    outputs=Schema([TensorSpec(np.dtype(np.float32), (-1, len(class_names)))]),
+                ),
+            )
+            metadata.update(register_mlflow_checkpoint(run.info.run_id, "plantguard_model"))
+            save_json(out_dir / "registry" / metadata["version"] / "metadata.json", metadata)
+            with open(metadata_path, "w", encoding="utf-8") as fp:
+                json.dump(metadata, fp, indent=2)
             mlflow.log_artifact(str(metadata_path), artifact_path="models")
         return metadata
     finally:
@@ -380,11 +401,10 @@ def train_model(dataset_root=None, epochs=10, batch_size=32, learning_rate=3e-4,
 def run_model_experiments(dataset_root=None, epochs=5, batch_size=32, learning_rate=3e-4,
                           output_dir=None, max_samples_per_class=None,
                           model_names: Iterable[str] | None = None, owner: str | None = None,
-                          pretrained: bool = True, num_workers: int = 2, promote: bool = True,
+                          pretrained: bool = True, num_workers: int = 2,
                           experiment_name: str = EXPERIMENT_NAME, rebuild_splits: bool = False,
                           image_size: int = IMG, freeze_epochs: int = 0, patience: int = 0,
-                          amp: bool = False, seed: int = 42, prepared: bool = False,
-                          min_macro_f1: float = 0.0, max_latency_ms: float = float("inf")) -> dict:
+                          amp: bool = False, seed: int = 42, prepared: bool = False) -> dict:
     model_names = list(model_names or DEFAULT_BENCHMARK_MODELS)
     out_dir = Path(output_dir) if output_dir else Path("models")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -430,19 +450,27 @@ def run_model_experiments(dataset_root=None, epochs=5, batch_size=32, learning_r
     # The winner is chosen on the validation split only (macro F1, faster model wins a tie),
     # so the test split stays an honest final report.
     best_model = max(results, key=lambda item: (item["val_macro_f1"], -item["latency_ms_cpu"]))
-    if promote:
-        promote_checkpoint(out_dir, best_model["version"], min_macro_f1, max_latency_ms)
+    candidate = json.loads(
+        (out_dir / "registry" / best_model["version"] / "metadata.json").read_text(encoding="utf-8")
+    )
+    if candidate.get("mlflow_model_name") and candidate.get("mlflow_model_version"):
+        set_mlflow_alias(
+            candidate["mlflow_model_name"], "candidate", candidate["mlflow_model_version"]
+        )
 
     report = {
         "best_model": best_model["model_name"],
+        "best_model_version": best_model["version"],
         "best_val_accuracy": float(best_model["val_accuracy"]),
         "best_val_macro_f1": float(best_model["val_macro_f1"]),
         "selection_rule": "highest validation macro F1; lower CPU latency breaks ties",
         "experiments": results,
     }
-    report_path = out_dir / "experiment_report.json"
-    with open(report_path, "w", encoding="utf-8") as fp:
-        json.dump(report, fp, indent=2)
+    save_json(out_dir / "experiment_report.json", report)
+    save_json(out_dir / "candidate.json", {
+        "version": best_model["version"],
+        "model_name": best_model["model_name"],
+    })
     return report
 
 
@@ -471,7 +499,6 @@ def _parse_args() -> argparse.Namespace:
                         help="stop a model early after N epochs without validation improvement (0 = off)")
     parser.add_argument("--amp", action="store_true", help="mixed precision, ~2x faster on a CUDA GPU")
     parser.add_argument("--no-pretrained", action="store_true", help="train from random weights")
-    parser.add_argument("--no-promote", action="store_true", help="do not copy the winner to models/plantguard_model.pt")
     parser.add_argument("--rebuild-splits", action="store_true", help="recompute data/processed/splits.json")
     return parser.parse_args()
 
@@ -483,7 +510,7 @@ if __name__ == "__main__":
         learning_rate=args.lr, output_dir=args.output_dir,
         max_samples_per_class=args.max_samples_per_class, model_names=args.models,
         owner=args.owner, pretrained=not args.no_pretrained, num_workers=args.num_workers,
-        promote=not args.no_promote, experiment_name=args.experiment,
+        experiment_name=args.experiment,
         rebuild_splits=args.rebuild_splits, image_size=args.image_size,
         freeze_epochs=args.freeze_epochs, patience=args.patience, amp=args.amp,
     )
